@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from blamegate.apply import apply_patch, restore_file, try_candidate
-from blamegate.brain import DEFAULT_BASE_URL, DEFAULT_TIMEOUT_S, get_diagnosis
+from blamegate.brain import DEFAULT_BASE_URL, DEFAULT_MODEL, DEFAULT_TIMEOUT_S, get_diagnosis
 from blamegate.collect import collect_first_failure, count_results
 from blamegate.config import (
     CANDIDATE_TIMEOUT_S,
@@ -175,7 +175,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--brain", default="stub", choices=["stub", "http"])
     parser.add_argument("--stub", default=str(DEFAULT_STUB_PATH))
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
-    parser.add_argument("--model", default="")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--timeout", type=int, default=CANDIDATE_TIMEOUT_S)
     parser.add_argument("--runs-dir", default=str(RUNS_DIR))
     parser.add_argument("--allow-dirty", action="store_true")

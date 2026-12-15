@@ -10,7 +10,9 @@ No install step: every command runs from the repo root.
 
     py -m blamegate.cli run --repo samples/mini_repo --brain stub --stub samples/diagnosis.json --yes
 
-Drop `--yes` to get the real approval prompt. With `--brain http`, set BLAMEGATE_API_KEY and pass `--model` and `--base-url`.
+Drop `--yes` to get the real approval prompt.
+
+With `--brain http` the brain talks to any OpenAI-compatible endpoint. It defaults to Gemini, whose Flash models are free of charge on the free tier: base URL `https://generativelanguage.googleapis.com/v1beta/openai`, model `gemini-3.8-flash`, key in `GEMINI_API_KEY`. Put the key in a `.env` file next to `pyproject.toml` (copy `.env.example`) or export it; the shell wins over the file. `--base-url` and `--model` override the defaults.
 
 Run the tests with:
 

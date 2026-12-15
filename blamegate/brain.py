@@ -8,8 +8,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
+# Gemini's OpenAI-compatible endpoint: the default model is free of charge on the free tier.
+DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_MODEL = "gemini-3.8-flash"
+API_KEY_VAR = "GEMINI_API_KEY"
 DEFAULT_TIMEOUT_S = 90
+DEFAULT_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
 
 def strip_code_fence(text: str) -> str:
@@ -32,6 +36,28 @@ def parse_answer(text: str) -> dict:
     if not isinstance(answer, dict):
         raise ValueError("the answer was not a JSON object")
     return answer
+
+
+def read_env_file(path: Path) -> dict[str, str]:
+    """KEY=VALUE lines from a .env file, empty when the file is not there."""
+    if not path.exists():
+        return {}
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        text = line.strip()
+        if not text or text.startswith("#") or "=" not in text:
+            continue
+        name, value = text.split("=", 1)
+        values[name.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def api_key_from_env(env_path: Path) -> str:
+    """The real environment wins, so a shell export can override the file."""
+    from_process = os.environ.get(API_KEY_VAR, "")
+    if from_process:
+        return from_process
+    return read_env_file(env_path).get(API_KEY_VAR, "")
 
 
 def ask_stub(stub_path: Path) -> str:
@@ -68,6 +94,7 @@ def get_diagnosis(
     base_url: str,
     model: str,
     timeout_s: int,
+    env_path: Path = DEFAULT_ENV_PATH,
 ) -> dict:
     """One function, two adapters, the same dict out."""
     if mode == "stub":
@@ -75,9 +102,9 @@ def get_diagnosis(
             raise ValueError("the stub brain needs a stub_path")
         return parse_answer(ask_stub(stub_path))
     if mode == "http":
-        api_key = os.environ.get("BLAMEGATE_API_KEY", "")
+        api_key = api_key_from_env(env_path)
         if not api_key:
-            raise ValueError("set BLAMEGATE_API_KEY before using the http brain")
+            raise ValueError("set " + API_KEY_VAR + " in the environment or in .env before using the http brain")
         if not model:
             raise ValueError("pass a model id before using the http brain")
         return parse_answer(ask_http(prompt, base_url, model, api_key, timeout_s))
