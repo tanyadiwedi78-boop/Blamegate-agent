@@ -1,0 +1,28 @@
+{
+  "version": "v1",
+  "required_keys": [
+    "cause_category",
+    "suspect_function",
+    "evidence_line",
+    "change_type",
+    "confidence"
+  ],
+  "cause_category": [
+    "flip_comparison",
+    "swap_operator",
+    "wrong_variable",
+    "wrong_constant",
+    "invert_condition",
+    "remove_return"
+  ],
+  "change_type": [
+    "change_operator",
+    "swap_names",
+    "change_constant",
+    "invert_condition",
+    "restore_return"
+  ],
+  "suspect_function": "repo path, two colons, function name",
+  "evidence_line": "path:line: the source text on it",
+  "confidence": "a float from 0.0 to 1.0"
+}

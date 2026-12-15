@@ -1,0 +1,7 @@
+{
+  "cause_category": "flip_comparison",
+  "suspect_function": "src/shipping.py::shipping_fee",
+  "evidence_line": "src/shipping.py:2: if weight_kg < 5:",
+  "change_type": "change_operator",
+  "confidence": 0.81
+}
