@@ -8,9 +8,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# Gemini's OpenAI-compatible endpoint: the default model is free of charge on the free tier.
+# Gemini's OpenAI-compatible endpoint. The default is the free-tier model checked on
+# this key: the larger flash models queued past a 45 second timeout on the same key.
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 API_KEY_VAR = "GEMINI_API_KEY"
 DEFAULT_TIMEOUT_S = 90
 DEFAULT_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"

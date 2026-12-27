@@ -12,7 +12,7 @@ No install step: every command runs from the repo root.
 
 Drop `--yes` to get the real approval prompt.
 
-With `--brain http` the brain talks to any OpenAI-compatible endpoint. It defaults to Gemini, whose Flash models are free of charge on the free tier: base URL `https://generativelanguage.googleapis.com/v1beta/openai`, model `gemini-3.8-flash`, key in `GEMINI_API_KEY`. Put the key in a `.env` file next to `pyproject.toml` (copy `.env.example`) or export it; the shell wins over the file. `--base-url` and `--model` override the defaults.
+With `--brain http` the brain talks to any OpenAI-compatible endpoint. It defaults to Gemini's free tier: base URL `https://generativelanguage.googleapis.com/v1beta/openai`, model `gemini-3.5-flash-lite`, key in `GEMINI_API_KEY`. Put the key in a `.env` file next to `pyproject.toml` (copy `.env.example`) or export it; the shell wins over the file. `--base-url` and `--model` override the defaults. `gemini-3.5-flash-lite` is the model that answered on the free-tier key in the run below; `gemini-3.8-flash` did not answer within 45 seconds on the same key.
 
 Run the tests with:
 
@@ -43,11 +43,21 @@ So: your own repos and synthetic fixtures only. Not an unfamiliar repository, no
 
 ## Measured numbers
 
-Nothing is measured on a real repo yet. The sample run fixes a planted bug in samples/mini_repo and proves the wiring; it is not a result.
+One run on a real repo, 2026-12-27: a planted one-line operator bug in `tabulate` (`astanin/python-tabulate`, commit `268615a`), one failing test out of 382, model `gemini-3.5-flash-lite` on the free tier. The brain named `tabulate/__init__.py::_pipe_line_with_colons` with the exact evidence line, the first candidate edit was the fix, the gate asked, and after the yes the suite went from 1 failed / 381 passed to 0 failed / 382 passed. One real model call, no stub, 6.85 s of wall time for the whole run.
+
+That is one case, not a rate. The case, the commands and the record: `docs/real_run.md` and `docs/run_records/2026-12-27T02-51-16Z-23b5336.json`. To make the same red repo yourself:
+
+    python scripts/make_demo_case.py /tmp/blamegate-demo
+
+Then run the loop on it:
+
+    py -m blamegate.cli run --repo /tmp/blamegate-demo/red-tabulate --brain http
+
+The sample run on `samples/mini_repo` with the stub brain still exists and proves the wiring; it is a fixture, not a result.
 
 ## Limitations
 
 - One file, one line, one function per run.
 - The candidate search only knows the five change types in the contract.
 - No web interface. It is a terminal loop on purpose.
-- The stub brain is a fixture. A real model id has not been wired in yet.
+- The stub brain stays for tests. The http brain is wired to a real free-tier Gemini model.
