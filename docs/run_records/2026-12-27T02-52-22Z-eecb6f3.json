@@ -1,0 +1,38 @@
+{
+  "approved": true,
+  "candidates_retrieved": 4,
+  "candidates_tried": 1,
+  "commit": "eecb6f3d8d650d3e2b58b6454f4ff3c555018237",
+  "diagnosis": {
+    "cause_category": "swap_operator",
+    "change_type": "change_operator",
+    "confidence": 1.0,
+    "evidence_line": "tabulate/__init__.py:152:colaligns = [\"\"] // len(colwidths)",
+    "suspect_function": "tabulate/__init__.py::_pipe_line_with_colons"
+  },
+  "failing_test": "test/test_regression.py::test_empty_pipe_table_with_columns",
+  "outcome": "applied and the suite is green",
+  "patch": {
+    "after": "        colaligns = [\"\"] * len(colwidths)",
+    "before": "        colaligns = [\"\"] // len(colwidths)",
+    "file": "tabulate/__init__.py",
+    "line": 152
+  },
+  "repo": "/tmp/blamegate-demo-test/red-tabulate",
+  "sandbox": {
+    "isolation": "none",
+    "mode": "temp-copy",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  "started_at": "2026-12-27T02:52:22+00:00",
+  "tests_after": {
+    "failed": 0,
+    "passed": 382
+  },
+  "tests_before": {
+    "failed": 1,
+    "passed": 381
+  },
+  "wall_seconds": 9.34
+}
