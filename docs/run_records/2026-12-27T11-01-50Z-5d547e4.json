@@ -1,0 +1,111 @@
+{
+  "api_files": 3,
+  "applied": "dry run: nothing was applied",
+  "applied_tree": "",
+  "approved": null,
+  "base_ref": "fix/phase5-cells at faaf105",
+  "brain": "stub",
+  "dry_run": true,
+  "files": [
+    {
+      "added": 96,
+      "path": "blamebench/brain.py",
+      "removed": 1
+    },
+    {
+      "added": 826,
+      "path": "phase5/kaggle_cell_lfm2_gguf.py",
+      "removed": 0
+    },
+    {
+      "added": 83,
+      "path": "tests/test_local_stream.py",
+      "removed": 0
+    }
+  ],
+  "findings": [],
+  "functions": [
+    {
+      "lineno": 72,
+      "name": "openai_body",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 86,
+      "name": "ask_http",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 112,
+      "name": "stream_pieces",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 123,
+      "name": "ask_local_stream",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 118,
+      "name": "run_command",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 124,
+      "name": "describe_machine",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 139,
+      "name": "clone_llama_cpp",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 150,
+      "name": "build_server",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 172,
+      "name": "find_server_binary",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 185,
+      "name": "download_gguf",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 195,
+      "name": "server_log_path",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 200,
+      "name": "start_server",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    }
+  ],
+  "head_ref": "feature/lfm2-gguf-rows",
+  "head_sha": "5d547e4353b01ddeb8cb35df8c197b2edd2d748e",
+  "label": "tanyadiwedi78-boop/Blame-bench#5",
+  "max_findings": 3,
+  "named_tests": [],
+  "record_path": "docs/run_records/2026-12-27T11-01-50Z-5d547e4.json",
+  "review_tree": "/tmp/blamegate-review-nu2lubz0",
+  "route": "github-pr",
+  "source_repo": "/workspace/repos/Blame-bench",
+  "started_at": "2026-12-27T11:01:50+00:00",
+  "steps": 0,
+  "stopped_early": "",
+  "suite": {
+    "failed": 0,
+    "failing_tests": [],
+    "green": true,
+    "passed": 71,
+    "seconds": 4.74,
+    "timed_out": false
+  },
+  "url": "https://github.com/tanyadiwedi78-boop/Blame-bench/pull/5",
+  "wall_seconds": 4.75
+}

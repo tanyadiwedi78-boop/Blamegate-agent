@@ -1,8 +1,8 @@
 """A working-tree guard: run one command in a throwaway copy of the repo.
 
 This is not isolation. It keeps the run out of the working tree and out of the
-keys in the environment, and it always deletes the copy. The network, the
-filesystem and the process itself are not restricted.
+keys in the environment, and it always deletes the copy. Outbound connections
+are blocked; the filesystem and the process itself are not restricted.
 """
 
 from __future__ import annotations
@@ -24,18 +24,55 @@ from blamegate.config import (
 )
 
 BLOCKER_MARKER = "# blamegate sandbox blocker"
+LOOPBACK_HOSTS = "localhost,127.0.0.1,::1"
 
 BLOCKER_SOURCE = '''
 # blamegate sandbox blocker
+import ipaddress
 import socket
 
+_real_connect = socket.socket.connect
+_real_connect_ex = socket.socket.connect_ex
+_real_create_connection = socket.create_connection
 
-def _blocked_network_call(*args, **kwargs):
-    raise RuntimeError("blamegate: network access is blocked in the sandbox copy")
+
+def _blamegate_is_local(address) -> bool:
+    host = ""
+    if isinstance(address, tuple) and address:
+        host = str(address[0])
+    if host in ("", "localhost", "::1"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
-socket.socket = _blocked_network_call
-socket.create_connection = _blocked_network_call
+def _blamegate_blocked(address) -> RuntimeError:
+    return RuntimeError("blamegate: a connection to " + str(address) + " is blocked in the sandbox copy")
+
+
+def _blamegate_connect(self, address):
+    if _blamegate_is_local(address):
+        return _real_connect(self, address)
+    raise _blamegate_blocked(address)
+
+
+def _blamegate_connect_ex(self, address):
+    if _blamegate_is_local(address):
+        return _real_connect_ex(self, address)
+    raise _blamegate_blocked(address)
+
+
+def _blamegate_create_connection(address, *args, **kwargs):
+    if _blamegate_is_local(address):
+        return _real_create_connection(address, *args, **kwargs)
+    raise _blamegate_blocked(address)
+
+
+socket.socket.connect = _blamegate_connect
+socket.socket.connect_ex = _blamegate_connect_ex
+socket.create_connection = _blamegate_create_connection
 '''
 
 PYTEST_ARGS = ["-q", "--tb=short", "-rf", "-p", "no:cacheprovider"]
@@ -84,7 +121,10 @@ def clean_environment() -> dict:
     env["HTTPS_PROXY"] = PROXY_TRAP
     env["http_proxy"] = PROXY_TRAP
     env["https_proxy"] = PROXY_TRAP
-    env["NO_PROXY"] = ""
+    # A repo's own test server lives on the loopback, so that one host is exempt
+    # from the trap; everything off the machine still goes to the closed port.
+    env["NO_PROXY"] = LOOPBACK_HOSTS
+    env["no_proxy"] = LOOPBACK_HOSTS
     return env
 
 
