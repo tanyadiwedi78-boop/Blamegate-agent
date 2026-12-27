@@ -46,23 +46,48 @@ def summary_lines(output: str, test_id: str) -> str:
     return "\n".join(picked[-3:])[:400]
 
 
-def collect_first_failure(repo_path: Path, timeout_s: int) -> dict:
-    """Run the suite in the sandbox, then re-run the one failing test for its traceback."""
+def collect_failures(repo_path: Path, timeout_s: int, limit: int) -> dict:
+    """Run the suite once, then re-run the first failing tests for their own traceback."""
     suite = run_in_sandbox(repo_path, pytest_command(None), timeout_s)
-    if suite.timed_out:
-        raise RuntimeError("the suite hit the sandbox timeout of " + str(timeout_s) + " seconds")
-    if suite.exit_code == 0:
-        raise RuntimeError("the suite is green, there is nothing to attribute")
     ids = failing_ids(suite.output)
-    if not ids:
-        raise RuntimeError("pytest did not name a failing test, read the output: " + suite.output[-400:])
-    test_id = ids[0]
-    detail = run_in_sandbox(repo_path, pytest_command(test_id), timeout_s)
+    tests = []
+    seconds = suite.seconds
+    for test_id in ids[:limit]:
+        detail = run_in_sandbox(repo_path, pytest_command(test_id), timeout_s)
+        seconds = seconds + detail.seconds
+        tests.append(
+            {
+                "test": test_id,
+                "traceback": detail.output,
+                "summary": summary_lines(detail.output, test_id),
+                "timed_out": detail.timed_out,
+            }
+        )
     return {
-        "test": test_id,
-        "traceback": detail.output,
-        "summary": summary_lines(detail.output, test_id),
+        "tests": tests,
+        "green": suite.exit_code == 0,
+        "timed_out": suite.timed_out,
+        "counts": count_results(suite.output),
         "suite_output": suite.output,
-        "timed_out": detail.timed_out,
-        "seconds": suite.seconds + detail.seconds,
+        "seconds": round(seconds, 2),
+    }
+
+
+def collect_first_failure(repo_path: Path, timeout_s: int) -> dict:
+    """The one failing test the run command works on, with its traceback."""
+    collected = collect_failures(repo_path, timeout_s, 1)
+    if collected["timed_out"]:
+        raise RuntimeError("the suite hit the sandbox timeout of " + str(timeout_s) + " seconds")
+    if collected["green"]:
+        raise RuntimeError("the suite is green, there is nothing to attribute")
+    if not collected["tests"]:
+        raise RuntimeError("pytest did not name a failing test, read the output: " + collected["suite_output"][-400:])
+    first = collected["tests"][0]
+    return {
+        "test": first["test"],
+        "traceback": first["traceback"],
+        "summary": first["summary"],
+        "suite_output": collected["suite_output"],
+        "timed_out": first["timed_out"],
+        "seconds": collected["seconds"],
     }

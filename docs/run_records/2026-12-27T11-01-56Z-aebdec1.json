@@ -1,0 +1,154 @@
+{
+  "api_files": 0,
+  "applied": "applied in the review copy and the suite is green",
+  "applied_tree": "/tmp/blamegate-review-uwor5yzd",
+  "approved": true,
+  "base_ref": "faaf105",
+  "brain": "http gemini-3.5-flash-lite",
+  "dry_run": false,
+  "files": [
+    {
+      "added": 97,
+      "path": "blamebench/brain.py",
+      "removed": 2
+    },
+    {
+      "added": 826,
+      "path": "phase5/kaggle_cell_lfm2_gguf.py",
+      "removed": 0
+    },
+    {
+      "added": 83,
+      "path": "tests/test_local_stream.py",
+      "removed": 0
+    }
+  ],
+  "findings": [
+    {
+      "candidates_tried": 2,
+      "cause_category": "wrong_constant",
+      "change_type": "change_constant",
+      "confidence": 1.0,
+      "diff": "--- a/blamebench/brain.py\n+++ b/blamebench/brain.py\n@@ -77 +77 @@\n-         \"temperature\": 1,\n+         \"temperature\": 0,",
+      "error": "",
+      "file": "blamebench/brain.py",
+      "function": "blamebench/brain.py::openai_body",
+      "in_diff": true,
+      "line": 77,
+      "patch": {
+        "after": "        \"temperature\": 0,",
+        "before": "        \"temperature\": 1,",
+        "file": "blamebench/brain.py",
+        "line": 77
+      },
+      "quote": "        \"temperature\": 1,",
+      "repeat_of": 0,
+      "sandbox": {
+        "fixed_test": true,
+        "passed": true,
+        "seconds": 5.0,
+        "stage": "the full suite",
+        "timed_out": false
+      },
+      "status": "found",
+      "suite_after": {
+        "failed": 0,
+        "passed": 71
+      },
+      "suite_applied": {
+        "failed": 0,
+        "passed": 71
+      },
+      "summary": "E   assert 1 == 0\nFAILED tests/test_local_stream.py::test_the_body_carries_the_cap_and_the_stream_flag",
+      "test": "tests/test_local_stream.py::test_the_body_carries_the_cap_and_the_stream_flag",
+      "validation_errors": [],
+      "verified": true
+    }
+  ],
+  "functions": [
+    {
+      "lineno": 72,
+      "name": "openai_body",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 86,
+      "name": "ask_http",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 112,
+      "name": "stream_pieces",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 123,
+      "name": "ask_local_stream",
+      "path": "blamebench/brain.py"
+    },
+    {
+      "lineno": 118,
+      "name": "run_command",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 124,
+      "name": "describe_machine",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 139,
+      "name": "clone_llama_cpp",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 150,
+      "name": "build_server",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 172,
+      "name": "find_server_binary",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 185,
+      "name": "download_gguf",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 195,
+      "name": "server_log_path",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    },
+    {
+      "lineno": 200,
+      "name": "start_server",
+      "path": "phase5/kaggle_cell_lfm2_gguf.py"
+    }
+  ],
+  "head_ref": "demo/red-pr5",
+  "head_sha": "aebdec119c0390892f65e8abafc5b087de377817",
+  "label": "/tmp/pr5-red: faaf105..demo/red-pr5",
+  "max_findings": 3,
+  "named_tests": [],
+  "record_path": "docs/run_records/2026-12-27T11-01-56Z-aebdec1.json",
+  "review_tree": "/tmp/blamegate-review-uwor5yzd",
+  "route": "git-diff",
+  "source_repo": "/tmp/pr5-red",
+  "started_at": "2026-12-27T11:01:56+00:00",
+  "steps": 3,
+  "stopped_early": "",
+  "suite": {
+    "failed": 1,
+    "failing_tests": [
+      "tests/test_local_stream.py::test_the_body_carries_the_cap_and_the_stream_flag"
+    ],
+    "green": false,
+    "passed": 70,
+    "seconds": 4.99,
+    "timed_out": false
+  },
+  "url": "",
+  "wall_seconds": 15.76
+}

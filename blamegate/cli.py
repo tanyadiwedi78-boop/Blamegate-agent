@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
 from blamegate.apply import apply_patch, restore_file, try_candidate
 from blamegate.brain import DEFAULT_BASE_URL, DEFAULT_MODEL, DEFAULT_TIMEOUT_S, get_diagnosis
+from blamegate.change import resolve_change, route_for, token_from_env
 from blamegate.collect import collect_first_failure, count_results
 from blamegate.config import (
     CANDIDATE_TIMEOUT_S,
@@ -17,6 +19,7 @@ from blamegate.config import (
     DEFAULT_STUB_PATH,
     MAX_CANDIDATES,
     MAX_CANDIDATE_FUNCTIONS,
+    MAX_FINDINGS,
     MAX_SEARCH_SECONDS,
     RUNS_DIR,
     SUITE_TIMEOUT_S,
@@ -26,7 +29,8 @@ from blamegate.patch import build_candidates
 from blamegate.prompt import build_prompt
 from blamegate.record import run_record_path, write_record
 from blamegate.retrieve import retrieve
-from blamegate.sandbox import git_commit, git_status_clean, pytest_command, run_in_sandbox
+from blamegate.review import default_review_path, print_review, review_agent, write_review
+from blamegate.sandbox import git_commit, git_status_clean, pytest_command, remove_copy, run_in_sandbox
 from blamegate.validate import load_contract, validate_answer
 
 
@@ -170,7 +174,7 @@ def ask_on_the_console(question: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="blamegate", description="Name the cause, propose one line, wait for a yes.")
-    parser.add_argument("run_command", nargs="?", default="run", help="the only command is run")
+    parser.add_argument("command", nargs="?", default="run", choices=["run", "review"], help="run one red build, or review one change")
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent / "samples" / "mini_repo"))
     parser.add_argument("--brain", default="stub", choices=["stub", "http"])
     parser.add_argument("--stub", default=str(DEFAULT_STUB_PATH))
@@ -180,20 +184,76 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--runs-dir", default=str(RUNS_DIR))
     parser.add_argument("--allow-dirty", action="store_true")
     parser.add_argument("--yes", action="store_true", help="approve without asking, for a demo run")
+    parser.add_argument("--diff", action="store_true", help="review the working tree instead of two refs")
+    parser.add_argument("--base", default="", help="the ref the change starts from")
+    parser.add_argument("--head", default="", help="the ref the change ends at")
+    parser.add_argument("--pr", default="", help="owner/repo#number, read with the GitHub token")
+    parser.add_argument("--dry-run", action="store_true", help="write the review and apply nothing")
+    parser.add_argument("--out", default="", help="where the markdown review goes")
+    parser.add_argument("--max-findings", type=int, default=MAX_FINDINGS)
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    repo_path = Path(args.repo).resolve()
-    stub_path = Path(args.stub).resolve() if args.stub else None
+def approve_from(args: argparse.Namespace) -> Callable[[dict, dict, dict], bool]:
+    """The gate, or --yes, in the shape both commands pass down."""
 
     def approve(diagnosis: dict, patch: dict, result: dict) -> bool:
         if args.yes:
             print("approved with --yes, no prompt shown")
             return True
         return gate(diagnosis, patch, result, ask_on_the_console)
+
+    return approve
+
+
+def review_settings(args: argparse.Namespace) -> dict:
+    """The brain settings, in the shape the review takes them."""
+    return {
+        "brain": args.brain,
+        "stub": Path(args.stub).resolve() if args.stub else None,
+        "base_url": args.base_url,
+        "model": args.model,
+        "timeout_s": args.timeout,
+    }
+
+
+def run_review_command(args: argparse.Namespace) -> int:
+    """Resolve the change, review it, write the report, and print the same facts."""
+    try:
+        route = route_for(args.pr, args.diff, args.base, args.head)
+        change = resolve_change(
+            route,
+            Path(args.repo),
+            args.base,
+            args.head,
+            args.diff,
+            args.pr,
+            token_from_env(),
+        )
+        review = review_agent(
+            change,
+            review_settings(args),
+            approve_from(args),
+            Path(args.runs_dir),
+            args.dry_run,
+            args.max_findings,
+        )
+    except (RuntimeError, ValueError, OSError) as error:
+        print("stopped: " + str(error))
+        return 1
+    path = write_review(review, Path(args.out) if args.out else default_review_path(review))
+    print_review(review)
+    print("report: " + str(path))
+    if not review["applied_tree"]:
+        remove_copy(change.review_tree)
+    return 0
+
+
+def run_command(args: argparse.Namespace) -> int:
+    """Run one red build through the loop: collect, ask, validate, search, gate, apply."""
+    repo_path = Path(args.repo).resolve()
+    stub_path = Path(args.stub).resolve() if args.stub else None
+    approve = approve_from(args)
 
     try:
         record = run_agent(
@@ -219,6 +279,14 @@ def main(argv: list[str] | None = None) -> int:
     if record["outcome"] == "applied and the suite is green":
         return 0
     return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "review":
+        return run_review_command(args)
+    return run_command(args)
 
 
 if __name__ == "__main__":
