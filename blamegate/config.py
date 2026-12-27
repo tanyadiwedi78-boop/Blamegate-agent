@@ -48,8 +48,7 @@ MAX_CANDIDATE_SOURCE_LINES = 60
 MAX_TRACEBACK_LINES = 40
 REVIEWS_DIR = REPO_ROOT / "docs" / "reviews"
 
-# The copy the review runs in keeps .git, so a ref can be checked out in it and
-# the source checkout is never touched. Keys and environments still stay out.
+# The review copy keeps .git so a ref can be checked out in it; keys and environments stay out.
 WORKTREE_EXCLUSIONS = [
     ".env",
     ".env.*",

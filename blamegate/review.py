@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,6 +30,16 @@ from blamegate.validate import load_contract, parse_evidence, validate_answer
 
 def new_review(change: Change, settings: dict, dry_run: bool, max_findings: int) -> dict:
     """The empty review, with every fact about the change filled in before anything runs."""
+    file_facts = []
+    for entry in change.files:
+        file_facts.append({"path": entry["path"], "added": len(entry["added"]), "removed": len(entry["removed"])})
+    function_facts = []
+    for entry in change.functions:
+        function_facts.append({"path": entry["path"], "name": entry["name"], "lineno": entry["lineno"]})
+    if settings["brain"] == "http":
+        brain = settings["brain"] + " " + str(settings["model"])
+    else:
+        brain = "stub"
     return {
         "label": change.label,
         "route": change.route,
@@ -38,11 +49,11 @@ def new_review(change: Change, settings: dict, dry_run: bool, max_findings: int)
         "base_ref": change.base_ref,
         "head_ref": change.head_ref,
         "head_sha": change.head_sha,
-        "files": [{"path": entry["path"], "added": len(entry["added"]), "removed": len(entry["removed"])} for entry in change.files],
-        "functions": [{"path": entry["path"], "name": entry["name"], "lineno": entry["lineno"]} for entry in change.functions],
+        "files": file_facts,
+        "functions": function_facts,
         "api_files": change.api_files,
         "named_tests": list(change.named_tests),
-        "brain": settings["brain"] + " " + str(settings["model"]) if settings["brain"] == "http" else "stub",
+        "brain": brain,
         "dry_run": dry_run,
         "max_findings": max_findings,
         "suite": {},
@@ -209,7 +220,11 @@ def review_one_test(change: Change, item: dict, settings: dict, touched: list[di
         finding["file"] = chosen["file"]
         finding["line"] = chosen["line"]
         finding["function"] = str(answer.get("suspect_function", ""))
-        finding["in_diff"] = finding["function"].split("::")[-1] in [entry["name"] for entry in touched]
+        touched_names = []
+        for entry in touched:
+            touched_names.append(entry["name"])
+        function_name = finding["function"].split("::")[-1]
+        finding["in_diff"] = function_name in touched_names
         finding["patch"] = chosen
         finding["diff"] = diff_text_for(chosen)
         finding["sandbox"] = {
@@ -243,7 +258,7 @@ def is_repeat(finding: dict, earlier: list[dict]) -> int:
     return 0
 
 
-def apply_one_finding(change: Change, review: dict, approve_fn) -> None:
+def apply_one_finding(change: Change, review: dict, approve_fn: Callable[[dict, dict, dict], bool]) -> None:
     """Ask about the first verified finding, write it into the review copy, and run the suite there."""
     for finding in review["findings"]:
         if not finding["verified"]:
@@ -279,7 +294,7 @@ def apply_one_finding(change: Change, review: dict, approve_fn) -> None:
 def review_agent(
     change: Change,
     settings: dict,
-    approve_fn,
+    approve_fn: Callable[[dict, dict, dict], bool],
     runs_dir: Path,
     dry_run: bool,
     max_findings: int,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -193,7 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def approve_from(args: argparse.Namespace):
+def approve_from(args: argparse.Namespace) -> Callable[[dict, dict, dict], bool]:
     """The gate, or --yes, in the shape both commands pass down."""
 
     def approve(diagnosis: dict, patch: dict, result: dict) -> bool:
